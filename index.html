@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0F766E">
+  <meta name="description" content="Aplicación personal para comparar precios de productos entre tiendas locales en pesos colombianos (COP). Funciona 100% sin conexión.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ComparaPrecios">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>ComparaPrecios</title>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior compacta -->
+    <header class="app-header">
+      <div class="header-brand">
+        <img src="./icon.svg" alt="" class="brand-logo" width="32" height="32">
+        <div>
+          <h1 class="header-title" id="headerTitle">Buscar y comparar</h1>
+          <p class="header-subtitle" id="headerSubtitle">Precios en COP · menor a mayor</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="conn-pill" id="connStatus" title="Estado de conexión" aria-live="polite">
+          <span class="conn-dot"></span>
+          <span class="conn-text">En línea</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="app-main" id="appMain">
+      <!-- VISTA 1: BUSCAR Y COMPARAR -->
+      <section class="view active" id="view-search" aria-label="Buscar y comparar productos">
+        <div class="search-panel">
+          <div class="search-bar-row">
+            <div class="search-input-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="search"
+                id="searchInput"
+                class="search-input"
+                placeholder="Buscar producto, marca o código..."
+                autocomplete="off"
+                enterkeyhint="search"
+              >
+              <button type="button" class="icon-clear hidden" id="clearSearchBtn" aria-label="Limpiar búsqueda">✕</button>
+            </div>
+            <button type="button" class="btn-icon-square" id="quickScanBtn" title="Escanear código de barras" aria-label="Escanear código de barras">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <line x1="7" y1="8" x2="7" y2="16"></line>
+                <line x1="11" y1="8" x2="11" y2="16"></line>
+                <line x1="14" y1="8" x2="14" y2="16"></line>
+                <line x1="17" y1="8" x2="17" y2="16"></line>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Filtros rápidos desplegables / chips -->
+          <div class="category-chips" id="categoryChips" role="tablist" aria-label="Filtrar por categoría"></div>
+
+          <div class="filter-row">
+            <select id="filterStore" class="filter-select" aria-label="Filtrar por tienda">
+              <option value="">Todas las tiendas</option>
+            </select>
+            <select id="filterBrand" class="filter-select" aria-label="Filtrar por marca">
+              <option value="">Todas las marcas</option>
+            </select>
+            <button type="button" class="btn-text-sm hidden" id="resetFiltersBtn">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="results-meta" id="resultsMeta"></div>
+
+        <div class="product-list" id="productList"></div>
+      </section>
+
+      <!-- VISTA 2: TIENDAS -->
+      <section class="view" id="view-stores" aria-label="Gestión de tiendas">
+        <div class="section-intro">
+          <p class="muted-text">Administra tus tiendas de barrio, supermercados o minimercados locales.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="addStoreInlineBtn">+ Nueva tienda</button>
+        </div>
+        <div class="store-list" id="storeList"></div>
+      </section>
+
+      <!-- VISTA 3: CARRITO -->
+      <section class="view" id="view-cart" aria-label="Carrito de compras">
+        <div id="cartContainer"></div>
+      </section>
+
+      <!-- VISTA 4: AJUSTES Y RESPALDO -->
+      <section class="view" id="view-settings" aria-label="Ajustes y respaldo">
+        <div class="settings-stack">
+          <!-- Instalar PWA (visible si disponible o como guía) -->
+          <div class="card settings-card" id="installCard">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Instalar en el celular</h2>
+                <p class="muted-text" id="installHint">Úsala como app desde tu pantalla de inicio, incluso sin internet.</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-block hidden" id="installPwaBtn">Instalar aplicación</button>
+            <div class="install-ios-tip hidden" id="installIosTip">
+              En Safari (iPhone/iPad): toca <strong>Compartir</strong> y elige <strong>Agregar a pantalla de inicio</strong>.
+            </div>
+          </div>
+
+          <!-- Resumen de almacenamiento local -->
+          <div class="card settings-card">
+            <div class="card-head">
+              <h2 class="card-title">Tus datos locales (IndexedDB)</h2>
+            </div>
+            <div class="stats-grid" id="storageStats">
+              <div class="stat-box">
+                <span class="stat-value" id="statStores">0</span>
+                <span class="stat-label">Tiendas</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" id="statProducts">0</span>
+                <span class="stat-label">Productos</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" id="statImages">0</span>
+                <span class="stat-label">Fotos</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" id="statSize">0 KB</span>
+                <span class="stat-label">Tamaño est.</span>
+              </div>
+            </div>
+            <p class="muted-text small-note">Todo se guarda únicamente en este navegador. Haz respaldos periódicos para no perder tus precios.</p>
+          </div>
+
+          <!-- Respaldo y restauración -->
+          <div class="card settings-card">
+            <div class="card-head">
+              <h2 class="card-title">Respaldo y restauración</h2>
+              <p class="muted-text">Descarga o carga un archivo JSON con tus tiendas, productos, precios, fotos, nutrición y carrito.</p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-primary btn-block" id="exportBackupBtn">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Exportar respaldo (.json)
+              </button>
+              <button type="button" class="btn btn-secondary btn-block" id="importBackupBtn">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Importar respaldo (.json)
+              </button>
+              <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only">
+            </div>
+          </div>
+
+          <!-- Datos de ejemplo / limpieza -->
+          <div class="card settings-card danger-zone">
+            <div class="card-head">
+              <h2 class="card-title">Mantenimiento</h2>
+              <p class="muted-text">Opciones para reiniciar datos de prueba o borrar toda la base local.</p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-outline btn-block" id="loadSampleBtn">Cargar datos de ejemplo</button>
+              <button type="button" class="btn btn-danger-outline btn-block" id="clearAllDataBtn">Borrar todos los datos</button>
+            </div>
+          </div>
+
+          <p class="app-version">ComparaPrecios · PWA local en COP · Sin servidores externos</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Botón flotante para añadir -->
+    <button type="button" class="fab" id="fabBtn" aria-label="Añadir producto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <!-- Navegación inferior fija -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-tab active" data-view="search" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span>Buscar</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="stores">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l2-5h14l2 5"></path>
+          <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"></path>
+          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+        </svg>
+        <span>Tiendas</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="cart">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="nav-badge hidden" id="cartBadge">0</span>
+        </span>
+        <span>Carrito</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: FORMULARIO DE PRODUCTO -->
+  <div class="sheet-backdrop hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="productModalTitle">Nuevo producto</h2>
+        <button type="button" class="sheet-close" data-close="productModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="productForm" class="sheet-body" novalidate>
+        <input type="hidden" id="prodId">
+
+        <!-- Código de barras + Open Food Facts -->
+        <div class="barcode-box">
+          <label class="field-label" for="prodBarcode">Código de barras <span class="opt">(opcional)</span></label>
+          <div class="barcode-row">
+            <input type="text" id="prodBarcode" class="field-input" inputmode="numeric" placeholder="Ej. 7702004001234">
+            <button type="button" class="btn btn-secondary btn-sm" id="formScanBtn">Escanear</button>
+          </div>
+          <button type="button" class="btn btn-off btn-sm btn-block" id="lookupOffBtn">
+            Consultar en Open Food Facts
+          </button>
+          <p class="field-feedback hidden" id="offFeedback" aria-live="polite"></p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="prodName">Nombre del producto *</label>
+          <input type="text" id="prodName" class="field-input" required placeholder="Ej. Arroz Blanco">
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-group">
+            <label class="field-label" for="prodBrand">Marca</label>
+            <input type="text" id="prodBrand" class="field-input" list="brandSuggestions" placeholder="Ej. Diana">
+            <datalist id="brandSuggestions"></datalist>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="prodPresentation">Presentación / unidad</label>
+            <input type="text" id="prodPresentation" class="field-input" placeholder="Ej. 500g, 1L, unidad">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-group">
+            <label class="field-label" for="prodPrice">Precio (COP) *</label>
+            <input type="number" id="prodPrice" class="field-input" inputmode="numeric" min="1" step="1" required placeholder="4500">
+            <span class="field-hint" id="pricePreview"></span>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="prodCategory">Categoría *</label>
+            <select id="prodCategory" class="field-input" required></select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="prodStore">Tienda *</label>
+          <select id="prodStore" class="field-input" required></select>
+        </div>
+
+        <!-- Imagen del producto -->
+        <div class="field-group">
+          <label class="field-label">Foto del producto <span class="opt">(opcional, se comprime automáticamente)</span></label>
+          <div class="image-picker">
+            <div class="image-preview-wrap hidden" id="prodImagePreviewWrap">
+              <img id="prodImagePreview" src="" alt="Vista previa del producto" class="image-preview">
+              <button type="button" class="image-remove-btn" id="removeProdImageBtn" aria-label="Quitar imagen">✕</button>
+            </div>
+            <div class="image-actions">
+              <label class="btn btn-secondary btn-sm file-btn">
+                Tomar foto
+                <input type="file" id="prodCameraInput" accept="image/*" capture="environment" class="sr-only">
+              </label>
+              <label class="btn btn-secondary btn-sm file-btn">
+                Subir galería
+                <input type="file" id="prodGalleryInput" accept="image/*" class="sr-only">
+              </label>
+            </div>
+            <span class="field-hint" id="imageMeta"></span>
+          </div>
+        </div>
+
+        <!-- Información nutricional opcional -->
+        <details class="nutrition-details" id="nutritionDetails">
+          <summary class="nutrition-summary">
+            <span>Información nutricional <span class="opt">(opcional)</span></span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="nutrition-fields">
+            <div class="field-group">
+              <label class="field-label" for="nutServing">Porción / base</label>
+              <input type="text" id="nutServing" class="field-input" placeholder="Ej. 100g, 1 taza (240ml)">
+            </div>
+            <div class="form-row-2">
+              <div class="field-group">
+                <label class="field-label" for="nutCalories">Calorías (kcal)</label>
+                <input type="text" id="nutCalories" class="field-input" placeholder="Ej. 130">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="nutProtein">Proteína (g)</label>
+                <input type="text" id="nutProtein" class="field-input" placeholder="Ej. 3.2">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="field-group">
+                <label class="field-label" for="nutCarbs">Carbohidratos (g)</label>
+                <input type="text" id="nutCarbs" class="field-input" placeholder="Ej. 28">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="nutFat">Grasas (g)</label>
+                <input type="text" id="nutFat" class="field-input" placeholder="Ej. 0.4">
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="nutSodium">Sodio (mg)</label>
+              <input type="text" id="nutSodium" class="field-input" placeholder="Ej. 120">
+            </div>
+          </div>
+        </details>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn-outline" data-close="productModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="saveProductBtn">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: FORMULARIO DE TIENDA -->
+  <div class="sheet-backdrop hidden" id="storeModal" role="dialog" aria-modal="true" aria-labelledby="storeModalTitle">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="storeModalTitle">Nueva tienda</h2>
+        <button type="button" class="sheet-close" data-close="storeModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="storeForm" class="sheet-body" novalidate>
+        <input type="hidden" id="storeId">
+        <div class="field-group">
+          <label class="field-label" for="storeName">Nombre de la tienda *</label>
+          <input type="text" id="storeName" class="field-input" required placeholder="Ej. Tienda Don Julio">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="storeNeighborhood">Barrio o dirección <span class="opt">(opcional)</span></label>
+          <input type="text" id="storeNeighborhood" class="field-input" placeholder="Ej. Chapinero · Calle 54 #12-30">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="storeNotes">Notas <span class="opt">(opcional)</span></label>
+          <textarea id="storeNotes" class="field-input field-textarea" rows="3" placeholder="Horarios, descuentos, medios de pago..."></textarea>
+        </div>
+        <div class="sheet-footer">
+          <button type="button" class="btn btn-outline" data-close="storeModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar tienda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALLE DE PRODUCTO -->
+  <div class="sheet-backdrop hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="detailTitle">Detalle</h2>
+        <button type="button" class="sheet-close" data-close="detailModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="sheet-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ESCÁNER DE CÓDIGO DE BARRAS -->
+  <div class="sheet-backdrop hidden" id="scannerModal" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="scannerTitle">Escanear código de barras</h2>
+        <button type="button" class="sheet-close" data-close="scannerModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="scanner-stage" id="scannerStage">
+          <video id="scannerVideo" playsinline muted autoplay></video>
+          <div id="scannerFallbackContainer" class="hidden"></div>
+          <div class="scanner-reticle" aria-hidden="true"></div>
+          <p class="scanner-overlay-msg" id="scannerStatus">Preparando cámara...</p>
+        </div>
+
+        <div class="scanner-manual">
+          <label class="field-label" for="manualBarcodeInput">¿No enfoca o estás sin luz? Ingrésalo manualmente:</label>
+          <div class="barcode-row">
+            <input type="text" id="manualBarcodeInput" class="field-input" inputmode="numeric" placeholder="Código EAN / UPC">
+            <button type="button" class="btn btn-primary btn-sm" id="useManualBarcodeBtn">Usar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: OPCIONES DE IMPORTACIÓN -->
+  <div class="sheet-backdrop hidden" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="importTitle">Importar respaldo</h2>
+        <button type="button" class="sheet-close" data-close="importModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="import-summary" id="importSummary"></div>
+        <p class="muted-text">¿Cómo deseas cargar este respaldo?</p>
+        <div class="import-options">
+          <button type="button" class="btn btn-primary btn-block" id="importMergeBtn">
+            Fusionar con datos existentes
+          </button>
+          <p class="option-caption">Conserva lo que ya tienes y agrega o actualiza tiendas y productos del archivo.</p>
+          <button type="button" class="btn btn-danger-outline btn-block" id="importReplaceBtn">
+            Reemplazar todos los datos
+          </button>
+          <p class="option-caption">Borra los datos actuales y deja únicamente el contenido del respaldo.</p>
+        </div>
+        <div class="sheet-footer single">
+          <button type="button" class="btn btn-outline btn-block" data-close="importModal">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMACIÓN PERSONALIZADA -->
+  <div class="sheet-backdrop hidden" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet sheet-compact">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="confirmTitle">Confirmar</h2>
+      </div>
+      <div class="sheet-body">
+        <p id="confirmMessage" class="confirm-message"></p>
+        <div class="sheet-footer">
+          <button type="button" class="btn btn-outline" id="confirmCancelBtn">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast flotante -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

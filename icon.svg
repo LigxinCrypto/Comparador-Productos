@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Price tag silhouette -->
+  <path d="M138 148c0-18 14-32 32-32h112c10 0 19 4 26 11l100 100c14 14 14 37 0 51L282 404c-14 14-37 14-51 0L131 304c-7-7-11-16-11-26V148h18z" fill="#FFFFFF" fill-opacity="0.96"/>
+  <circle cx="196" cy="192" r="22" fill="#0F766E"/>
+  <!-- Comparison arrows / dollar sign -->
+  <text x="278" y="302" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="112" font-weight="800" fill="#0F766E">$</text>
+  <!-- Small savings dot badge -->
+  <circle cx="384" cy="136" r="52" fill="#F59E0B"/>
+  <path d="M362 138l16 16 30-34" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
